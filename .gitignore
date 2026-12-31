@@ -1,0 +1,11 @@
+/ecluse
+*.db
+lab/.data/
+deploy/kubernetes/secrets.env
+.superpowers/
+/dist/
+deploy/compose/secrets.env
+deploy/compose/.env
+deploy/compose/ecluse.yaml
+deploy/compose/certs/*
+!deploy/compose/certs/.gitkeep

@@ -1,0 +1,7 @@
+{{define "error"}}<p class="error" role="alert">Error: {{.}}</p>{{end}}
+{{define "result"}}{{if .StaleFrom}}<p class="stale" role="status">Source unavailable: showing data from {{.StaleFrom}}</p>{{end}}<div class="meta">{{.Total}} row(s){{if .Cached}} · <span class="badge badge-cached">cached</span>{{end}} · {{.Millis}} ms{{if .Truncated}} · showing the first {{len .Rows}}{{end}}</div>
+<div class="scroll"><table>
+<thead><tr>{{range .Columns}}<th scope="col">{{.}}</th>{{end}}</tr></thead>
+<tbody>{{range .Rows}}<tr>{{range .}}<td>{{.}}</td>{{end}}</tr>
+{{end}}</tbody>
+</table></div>{{end}}

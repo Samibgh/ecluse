@@ -1,0 +1,1 @@
+{"tables":[{"name":"factures","table_id":"tid-2","table_type":"EXTERNAL","storage_location":"abfss://tables@acc.dfs.core.windows.net/achats/factures"}]}

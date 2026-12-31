@@ -1,0 +1,1 @@
+{"error_code":"CATALOG_DOES_NOT_EXIST","message":"Catalog 'main' does not exist. SECRET-MARKER","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"CATALOG_DOES_NOT_EXIST","domain":"unity-catalog.databricks.com"}]}

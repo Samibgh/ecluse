@@ -1,0 +1,1 @@
+{"azure_user_delegation_sas":{"sas_token":"sv=1&sig=SECRET-MARKER"},"expiration_time":1999999999000,"url":"abfss://tables@acc.dfs.core.windows.net/ventes/commandes"}

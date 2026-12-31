@@ -1,0 +1,29 @@
+{{define "title"}}Editor{{end}}
+{{define "content"}}
+<header class="page-header">
+<h1>SQL editor</h1>
+<p class="lead">Read-only SQL on the attached catalogs. Reference tables as <code>source.schema.table</code>{{with .Data.Example}}, for example <code>{{.}}</code>{{end}}.</p>
+</header>
+<div class="split">
+<div>
+<section class="card">
+<form hx-post="/ui/query" hx-target="#result" hx-swap="innerHTML" hx-indicator="#ind-query">
+<label for="sql" class="muted">Read-only SQL</label>
+<textarea id="sql" class="sql" name="sql" rows="10" required spellcheck="false">SELECT 1 AS one</textarea>
+<div class="actions"><button type="submit">Run</button><span class="htmx-indicator" id="ind-query">Running…</span></div>
+</form>
+<div id="result" aria-live="polite"></div>
+</section>
+</div>
+<aside class="card catalog" aria-label="Catalog">
+<h2>Catalog</h2>
+{{with .Data.Notice}}<p class="muted">{{.}}</p>{{end}}
+{{range .Data.Catalog}}<details open><summary>{{.Name}}</summary>
+{{range .Schemas}}<details><summary>{{.Name}}</summary>
+{{range .Tables}}<details><summary>{{.Name}}</summary><ul>{{range .Columns}}<li><code>{{.Name}}</code> <span class="muted">{{.Type}}</span></li>{{end}}</ul></details>
+{{end}}</details>
+{{end}}</details>
+{{else}}{{if not .Data.Notice}}<p class="empty">No attached tables.</p>{{end}}{{end}}
+</aside>
+</div>
+{{end}}

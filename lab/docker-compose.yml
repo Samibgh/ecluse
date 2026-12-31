@@ -1,0 +1,73 @@
+name: ecluse-lab
+
+# Every published port is bound to 127.0.0.1: ecluse runs in dev mode (no auth).
+services:
+  unitycatalog:
+    image: unitycatalog/unitycatalog:v0.7.0   # auth disabled by default
+    ports:
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - lab-data:/lab/data:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/2.1/unity-catalog/catalogs"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
+      start_period: 5s
+
+  seed:
+    build: ./seed
+    environment:
+      UC_URL: http://unitycatalog:8080
+      DATA_DIR: /lab/data
+    volumes:
+      - lab-data:/lab/data
+    depends_on:
+      unitycatalog:
+        condition: service_healthy
+    restart: "no"
+
+  ecluse:
+    image: ecluse:lab
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    environment:
+      UC_TOKEN: lab-dummy   # Unity auth is disabled and ignores it
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - ecluse-state:/var/lib/ecluse
+      - lab-data:/lab/data:ro
+      - ./ecluse.yaml:/etc/ecluse/ecluse.yaml:ro
+      - ./endpoints:/etc/ecluse/endpoints:ro
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+      unitycatalog:
+        condition: service_healthy
+
+  streamlit:
+    build: ./streamlit
+    environment:
+      ECLUSE_URL: http://ecluse:8080
+      HOME: /tmp
+    ports:
+      - "127.0.0.1:8501:8501"
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8501/_stcore/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      - ecluse
+
+volumes:
+  lab-data:
+  ecluse-state:

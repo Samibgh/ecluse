@@ -1,0 +1,11 @@
+{{define "title"}}History{{end}}
+{{define "content"}}
+<header class="page-header">
+<h1>History</h1>
+<p class="lead">Your last 50 queries, newest first.</p>
+</header>
+{{if .Data}}<section class="card"><div class="scroll"><table>
+<thead><tr><th scope="col">When (UTC)</th><th scope="col">Kind</th><th scope="col">Target</th><th scope="col">Status</th><th scope="col">ms</th><th scope="col">Rows</th><th scope="col">Cache</th></tr></thead>
+<tbody>{{range .Data}}<tr><td>{{.At}}</td><td>{{.Kind}}</td><td class="target" title="{{.Target}}"><code>{{.Target}}</code></td><td><span class="badge badge-{{.Status}}">{{.Status}}</span></td><td>{{.Millis}}</td><td>{{.Rows}}</td><td>{{if .Stale}}<span class="badge badge-stale">stale</span>{{else if .Cached}}<span class="badge badge-cached">cached</span>{{end}}</td></tr>
+{{end}}</tbody></table></div></section>{{else}}<p class="empty">No query yet. Run an endpoint or open the editor.</p>{{end}}
+{{end}}

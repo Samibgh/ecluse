@@ -1,0 +1,54 @@
+# Écluse production configuration for Kubernetes. Every field: docs/configuration.md.
+# Secrets are never written here: *_env fields name variables set from the ecluse-secrets Secret.
+dev: false
+
+server:
+  addr: ":8080"
+  public_url: "https://ecluse.example.com"  # the URL users type (gateway.yaml hostname), https, no path
+  max_rows: 100000
+
+auth:
+  oidc:
+    issuer: "https://login.microsoftonline.com/<tenant-id>/v2.0"
+    client_id: "<ui-app-client-id>"
+    audience: "<api-app-client-id>"
+    client_secret_env: "ECLUSE_OIDC_CLIENT_SECRET"
+  session_secret_env: "ECLUSE_SESSION_SECRET"
+  roles:                                   # role -> Entra group IDs
+    consumer: ["<entra-group-id>"]
+    analyst: ["<entra-group-id>"]
+    admin: ["<entra-group-id>"]
+
+engine:
+  memory_limit: "2GB"                      # below the container memory limit (deployment.yaml)
+  max_connections: 8
+  query_timeout: 30s
+  temp_dir: "/tmp/ecluse"                  # emptyDir in deployment.yaml
+  max_temp_size: "10GB"                    # below the emptyDir sizeLimit
+  adhoc:                                   # separate engine for ad hoc SQL (role analyst)
+    enabled: true
+    memory_limit: "512MB"
+    max_connections: 2
+
+sources:
+  - name: uc
+    type: unity_catalog
+    endpoint: "https://adb-<workspace-id>.<n>.azuredatabricks.net"
+    catalog: "<catalog>"
+    oauth:
+      client_id_env: "UC_CLIENT_ID"
+      client_secret_env: "UC_CLIENT_SECRET"
+      scope: "unity-catalog"
+    allowed_prefixes:
+      - "abfss://<container>@<account>.dfs.core.windows.net/"
+
+endpoints:
+  dir: "/etc/ecluse/endpoints"
+  default_cache_ttl: 5m
+
+cache:
+  max_stale: 0s                            # 1h: keep answering, marked stale, while Databricks is unreachable
+
+store:
+  path: "/var/lib/ecluse/ecluse.db"
+  history_retention: 720h

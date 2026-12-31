@@ -1,0 +1,42 @@
+# Écluse on Kubernetes (AKS). Example values: `ecluse init --target kubernetes` writes this file, ecluse.yaml,
+# secrets.env.example and gateway.yaml for your installation. Render with: kubectl kustomize deploy/kubernetes
+# Apply with:  kubectl apply -k deploy/kubernetes   (after filling ecluse.yaml, endpoints/ and secrets.env)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# No global namespace: every object names its own (ecluse, and ecluse-gateway for the gateway).
+
+labels:
+  - pairs:
+      app.kubernetes.io/name: ecluse
+    includeSelectors: true
+
+resources:
+  - namespace.yaml
+  - pvc.yaml
+  - deployment.yaml
+  - service.yaml
+  - gateway.yaml
+
+images:
+  - name: ecluse
+    newName: ghcr.io/samibgh/ecluse   # or <registry>.azurecr.io/ecluse
+    newTag: v0.1.0                     # pin a release; prefer a digest (digest: sha256:...)
+
+configMapGenerator:
+  - name: ecluse-config
+    namespace: ecluse
+    files:
+      - ecluse.yaml
+  - name: ecluse-endpoints
+    namespace: ecluse
+    files:
+      - endpoints/example.sql          # list every endpoint file here
+
+secretGenerator:
+  # secrets.env is git-ignored: copy secrets.env.example, fill it, never commit it.
+  # Prefer an external secret store (Azure Key Vault CSI driver, External Secrets) in production.
+  - name: ecluse-secrets
+    namespace: ecluse
+    envs:
+      - secrets.env

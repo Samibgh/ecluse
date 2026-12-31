@@ -1,0 +1,15 @@
+# ClusterIP only. Expose / and /api through your ingress (TLS terminated there); keep /metrics, /healthz
+# and /readyz internal: they are unauthenticated.
+apiVersion: v1
+kind: Service
+metadata:
+  name: ecluse
+  namespace: ecluse
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: ecluse
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

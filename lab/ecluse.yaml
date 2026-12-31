@@ -1,0 +1,30 @@
+# Lab configuration. dev: true disables authentication: the lab must never be exposed.
+dev: true
+
+server:
+  addr: ":8080"
+  max_rows: 100000
+
+engine:
+  memory_limit: "1GB"
+  threads: 2
+  max_connections: 4
+  query_timeout: 30s
+  temp_dir: "/tmp/duckdb"
+  max_temp_size: "2GB"
+  extension_dir: "/opt/ecluse/extensions"
+
+sources:
+  - name: demo
+    type: unity_catalog
+    endpoint: "http://unitycatalog:8080"
+    catalog: "demo"
+    token_env: "UC_TOKEN"
+    allowed_prefixes: ["/lab/data/"]
+
+endpoints:
+  dir: "/etc/ecluse/endpoints"
+  default_cache_ttl: 5m
+
+store:
+  path: "/var/lib/ecluse/ecluse.db"

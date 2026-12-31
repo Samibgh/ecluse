@@ -1,0 +1,13 @@
+# Store (API keys, query history, audit): SQLite in WAL mode. It needs a block volume (Azure Disk on AKS),
+# never a network file share (Azure Files, NFS): WAL is not reliable there.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ecluse-store
+  namespace: ecluse
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: managed-csi        # AKS Azure Disk; change for another cluster
+  resources:
+    requests:
+      storage: 1Gi

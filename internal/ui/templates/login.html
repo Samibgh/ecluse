@@ -1,0 +1,8 @@
+{{define "title"}}{{.Title}}{{end}}
+{{define "content"}}
+<section class="card">
+<h1>{{.Data.Heading}}</h1>
+{{if .Data.Alert}}<p class="error" role="alert">{{.Data.Message}}</p>{{else}}<p>{{.Data.Message}}</p>{{end}}
+<div class="actions"><a class="btn" href="/login">{{if .Data.Alert}}Sign in again{{else}}Sign in{{end}}</a></div>
+</section>
+{{end}}

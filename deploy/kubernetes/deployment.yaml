@@ -1,0 +1,88 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ecluse
+  namespace: ecluse
+spec:
+  # One replica: the SQLite store is a single file on a ReadWriteOnce disk.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ecluse
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ecluse
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ecluse
+          image: ecluse
+          args: ["serve", "--config", "/etc/ecluse/ecluse.yaml"]
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: ecluse-secrets
+          resources:
+            # Worst case with the default settings: twice engine.memory_limit (2GB) and engine.adhoc.memory_limit
+            # (512MB), because an engine is doubled while it is replaced, + cache.max_bytes (256 MiB) + about
+            # 500 MB = 5.8 GB. Écluse logs a warning at start-up when the limit is below its own worst case.
+            requests:
+              cpu: "500m"
+              memory: 3Gi
+            limits:
+              memory: 6Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          startupProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 20
+          readinessProbe:
+            # 503 until the sources are attached, and when an OAuth token cannot be renewed (after cache.max_stale
+            # when it is set: alert on the ecluse_engine_ready metric, not on this probe).
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 10
+          volumeMounts:
+            - name: config
+              mountPath: /etc/ecluse/ecluse.yaml
+              subPath: ecluse.yaml
+              readOnly: true
+            - name: endpoints
+              mountPath: /etc/ecluse/endpoints
+              readOnly: true
+            - name: store
+              mountPath: /var/lib/ecluse
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: ecluse-config
+        - name: endpoints
+          configMap:
+            name: ecluse-endpoints
+        - name: store
+          persistentVolumeClaim:
+            claimName: ecluse-store
+        - name: tmp
+          # engine.temp_dir (/tmp/ecluse) spill; keep max_temp_size below this limit.
+          emptyDir:
+            sizeLimit: 12Gi

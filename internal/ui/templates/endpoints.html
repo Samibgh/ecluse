@@ -1,0 +1,28 @@
+{{define "title"}}Endpoints{{end}}
+{{define "content"}}
+<header class="page-header">
+<h1>Endpoints</h1>
+<p class="lead">Published queries you can run. Each one is also an API URL.</p>
+</header>
+{{range .Data}}
+<section class="card" id="ep-{{.Name}}">
+<div class="card-head"><h2>{{.Name}}</h2>{{if .Databricks}}<span class="badge badge-info">Run by Databricks</span>{{end}}<span class="badge badge-info">{{.Cache}}</span></div>
+{{with .Description}}<p class="muted">{{.}}</p>{{end}}
+<form hx-get="/ui/run/{{.Name}}" hx-target="#out-{{.Name}}" hx-swap="innerHTML" hx-indicator="#ind-{{.Name}}">
+{{if .Params}}<div class="fields">
+{{range .Params}}<label class="field">{{.Name}}{{if .Required}} <span class="req" aria-hidden="true">*</span>{{end}}<input type="text" name="{{.Name}}" value="{{.Default}}"{{if .Required}} required{{end}}></label>
+{{end}}</div>{{end}}
+<div class="actions"><button type="submit">Run</button><span class="htmx-indicator" id="ind-{{.Name}}">Running…</span></div>
+</form>
+<div id="out-{{.Name}}" aria-live="polite"></div>
+{{if .Params}}<details><summary>Parameters</summary>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Parameter</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead>
+<tbody>{{range .Params}}<tr><td><code>{{.Name}}</code></td><td>{{.Type}}</td><td>{{if .Required}}yes{{else}}no{{end}}</td><td>{{.Default}}</td><td>{{.Description}}</td></tr>
+{{end}}</tbody></table></div>
+</details>{{else}}<p class="muted">No parameters.</p>{{end}}
+<details><summary>curl</summary><pre><code>{{.Curl}}</code></pre><p class="muted">Set <code>ECLUSE_KEY</code> to an API key.</p></details>
+<details><summary>Streamlit</summary><pre><code>{{.Streamlit}}</code></pre></details>
+</section>
+{{else}}<p class="empty">No endpoint is available to you yet. Endpoints are SQL files published by an admin.</p>{{end}}
+{{end}}

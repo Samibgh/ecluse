@@ -1,0 +1,22 @@
+.git
+.github
+.superpowers
+.claude
+lab
+docs
+/ecluse
+*.db
+*.db-*
+# Local secrets and configuration must never enter the build context.
+.env*
+**/.env*
+*.pem
+**/*.pem
+*.key
+**/*.key
+*.p12
+**/*.p12
+*.pfx
+**/*.pfx
+ecluse.yaml
+**/ecluse.yaml

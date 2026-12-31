@@ -1,0 +1,1 @@
+{"error_code":"PERMISSION_DENIED","message":"This API is disabled for users without the databricks-sql-access or workspace-access or workspace-consume entitlements. SECRET-MARKER"}

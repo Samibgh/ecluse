@@ -1,0 +1,50 @@
+# Écluse on one VM: Écluse behind Caddy (HTTPS). Files next to this one, written by `ecluse init`:
+#   .env (image, domain, TLS mode), ecluse.yaml, secrets.env.example -> copy to secrets.env and fill it.
+# Start: docker compose up -d     Check: docker compose exec ecluse ecluse doctor --config /etc/ecluse/ecluse.yaml
+name: ecluse
+
+services:
+  ecluse:
+    image: ${ECLUSE_IMAGE:?set ECLUSE_IMAGE in .env (pinned version or digest)}
+    command: ["serve", "--config", "/etc/ecluse/ecluse.yaml"]
+    restart: unless-stopped
+    stop_grace_period: 30s                    # running queries end, then the store closes
+    env_file: secrets.env
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ecluse-state:/var/lib/ecluse          # SQLite store: API keys, history
+      - ecluse-tmp:/tmp                       # engine.temp_dir (/tmp/ecluse): DuckDB spill files, on disk
+      - ./ecluse.yaml:/etc/ecluse/ecluse.yaml:ro
+      - ./endpoints:/etc/ecluse/endpoints:ro
+    # No published port: only Caddy reaches Écluse, so /metrics, /healthz and /readyz stay internal.
+
+  caddy:
+    image: caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7   # 2.11.9
+    restart: unless-stopped
+    depends_on: [ecluse]
+    environment:
+      ECLUSE_DOMAIN: ${ECLUSE_DOMAIN:?set ECLUSE_DOMAIN in .env}
+      ECLUSE_TLS_MODE: ${ECLUSE_TLS_MODE:-public}
+    ports:
+      # ECLUSE_BIND: the address to listen on (0.0.0.0 = every interface; a private IP for private access).
+      - "${ECLUSE_BIND:-0.0.0.0}:${ECLUSE_HTTP_PORT:-80}:80"
+      - "${ECLUSE_BIND:-0.0.0.0}:${ECLUSE_HTTPS_PORT:-443}:443"
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=16m
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro                     # company mode: tls.crt and tls.key
+      - caddy-data:/data                      # certificates and ACME account
+      - caddy-config:/config
+
+volumes:
+  ecluse-state:
+  ecluse-tmp:
+  caddy-data:
+  caddy-config:

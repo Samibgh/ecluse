@@ -1,0 +1,31 @@
+{{define "layout"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false}'>
+<title>{{template "title" .}} - Écluse</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/htmx.min.js" defer></script>
+</head>
+<body>
+{{if .Principal.Subject}}<div class="app">
+<aside class="sidebar">
+<a class="brand" href="/">Écluse</a>
+<nav class="nav" aria-label="Main">
+<a href="/"{{if eq .Active "endpoints"}} aria-current="page"{{end}}>Endpoints</a>
+{{if .Editor}}<a href="/editor"{{if eq .Active "editor"}} aria-current="page"{{end}}>Editor</a>{{end}}
+<a href="/history"{{if eq .Active "history"}} aria-current="page"{{end}}>History</a>
+{{if .Admin}}<a href="/keys"{{if eq .Active "keys"}} aria-current="page"{{end}}>API keys</a>
+<a href="/diagnostic"{{if eq .Active "diagnostic"}} aria-current="page"{{end}}>Diagnostic</a>{{end}}
+</nav>
+<form class="who" method="post" action="/logout"><span>{{.Name}}</span> <button type="submit">Sign out</button></form>
+</aside>
+<main class="content">
+{{template "content" .}}
+</main>
+</div>{{else}}<main class="center">
+{{template "content" .}}
+</main>{{end}}
+</body>
+</html>{{end}}

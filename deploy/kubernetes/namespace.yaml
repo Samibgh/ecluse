@@ -1,0 +1,16 @@
+# Écluse runs under Pod Security "restricted". The gateway has its own namespace: the Envoy pods that AKS
+# application routing creates for it do not meet "restricted" (they run at "baseline", warned at "restricted").
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ecluse
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ecluse-gateway
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted

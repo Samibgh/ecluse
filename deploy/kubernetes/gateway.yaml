@@ -1,0 +1,97 @@
+# HTTPS entry of Écluse, example (`ecluse init` writes yours; access: public).
+# AKS application routing, Gateway API implementation (GatewayClass approuting-istio): the certificate is
+# synced from Key Vault by the identity bound to the ecluse-gateway-tls ServiceAccount (Key Vault Secrets User).
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: ecluse
+  namespace: ecluse-gateway
+spec:
+  gatewayClassName: approuting-istio
+  listeners:
+    - name: https
+      hostname: ecluse.example.com
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        options:
+          kubernetes.azure.com/tls-cert-keyvault-uri: https://<vault>.vault.azure.net/certificates/<certificate>
+          kubernetes.azure.com/tls-cert-service-account: ecluse-gateway-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: ecluse
+    # Plain HTTP only redirects to HTTPS (route ecluse-https-redirect below): no route from the ecluse namespace.
+    - name: http
+      hostname: ecluse.example.com
+      port: 80
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Same
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: ecluse
+  namespace: ecluse
+spec:
+  parentRefs:
+    - name: ecluse
+      namespace: ecluse-gateway
+      sectionName: https
+  hostnames: ["ecluse.example.com"]
+  rules:
+    # /metrics, /healthz and /readyz are unauthenticated: never served through the gateway.
+    - matches:
+        - path: { type: Exact, value: /metrics }
+        - path: { type: Exact, value: /healthz }
+        - path: { type: Exact, value: /readyz }
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            path: { type: ReplaceFullPath, replaceFullPath: / }
+            statusCode: 302
+    - matches:
+        - path: { type: PathPrefix, value: / }
+      filters:
+        # As Caddy on the VM: browsers keep to HTTPS for a year; no includeSubDomains (other names of the domain
+        # are not Écluse's), no preload.
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            set:
+              - name: Strict-Transport-Security
+                value: max-age=31536000
+      backendRefs:
+        - name: ecluse
+          port: 8080
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: ecluse-https-redirect
+  namespace: ecluse-gateway
+spec:
+  parentRefs:
+    - name: ecluse
+      sectionName: http
+  hostnames: ["ecluse.example.com"]
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ecluse-gateway-tls
+  namespace: ecluse-gateway
+  annotations:
+    azure.workload.identity/client-id: <managed-identity-client-id>
+  labels:
+    azure.workload.identity/use: "true"

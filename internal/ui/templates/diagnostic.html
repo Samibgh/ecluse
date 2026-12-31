@@ -1,0 +1,21 @@
+{{define "title"}}Diagnostic{{end}}
+{{define "content"}}
+<header class="page-header">
+<h1>Diagnostic</h1>
+<p class="lead">Checks the configuration, Entra, Databricks grants and a real table read. It changes nothing. One run per minute.</p>
+</header>
+{{if not .Data.Available}}<p class="error" role="alert">Error: diagnostic unavailable on this server.</p>{{else}}
+{{with .Data.Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+<section class="card">
+<form method="post" action="/diagnostic/run"><button type="submit">{{if .Data.Report}}Run again{{else}}Run diagnostic{{end}}</button></form>
+{{with .Data.RanAt}}<p class="muted">Last run: {{.}} UTC</p>{{end}}
+</section>
+{{with .Data.Report}}<section class="card"><div class="scroll"><table>
+<thead><tr><th scope="col">Check</th><th scope="col">Status</th><th scope="col">Result</th></tr></thead>
+<tbody>{{range .Results}}<tr><td>{{.Title}}</td><td><span class="badge badge-{{.Status}}">{{.Status}}</span></td>
+<td>{{.Message}}{{with .Fix}}<br><strong>Fix:</strong> {{.}}{{end}}{{with .Doc}}<br><span class="muted">See <code>{{.}}</code></span>{{end}}</td></tr>
+{{end}}</tbody></table></div></section>
+{{if .OK}}<p class="notice" role="status">No check failed.</p>{{end}}
+{{else}}<p class="empty">The diagnostic has not run yet since the server started.</p>{{end}}
+{{end}}
+{{end}}

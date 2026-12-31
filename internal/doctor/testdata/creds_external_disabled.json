@@ -1,0 +1,1 @@
+{"error_code":"PERMISSION_DENIED","message":"External data access is disabled on metastore. SECRET-MARKER","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"EXTERNAL_ACCESS_DISABLED_ON_METASTORE","domain":"unity-catalog.databricks.com"}]}

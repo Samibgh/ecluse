@@ -1,0 +1,1 @@
+{"error_code":"PERMISSION_DENIED","message":"ABAC policies can only be called with permission enforcing scope","details":[{"@type":"type.googleapis.com/google.rpc.RequestInfo","request_id":"00000000-0000-0000-0000-000000000000","serving_data":""}]}

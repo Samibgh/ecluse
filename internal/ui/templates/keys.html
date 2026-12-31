@@ -1,0 +1,27 @@
+{{define "title"}}API keys{{end}}
+{{define "content"}}
+<header class="page-header">
+<h1>API keys</h1>
+<p class="lead">Keys let applications call the API. A key is shown once, at creation.</p>
+</header>
+{{with .Data.Error}}<p class="error" role="alert">Error: {{.}}</p>{{end}}
+{{with .Data.NewKey}}<div class="notice" role="status">
+<p>Key created for <strong>{{$.Data.NewName}}</strong>. Copy it now: it will not be shown again.</p>
+<pre><code>{{.}}</code></pre>
+</div>{{end}}
+<section class="card">
+<h2>Create a key</h2>
+<form method="post" action="/keys" class="fields">
+<label class="field">Name <input type="text" name="name" maxlength="100" required value="{{.Data.FormName}}"></label>
+<label class="field">Role <select name="role"><option value="consumer">consumer</option><option value="analyst">analyst</option><option value="admin">admin</option></select></label>
+<label class="field">Expires in (days, optional) <input type="number" name="expires_in_days" min="1" max="3650"></label>
+<button type="submit">Create</button>
+</form>
+</section>
+<h2>Existing keys</h2>
+{{if .Data.Keys}}<section class="card"><div class="scroll"><table>
+<thead><tr><th scope="col">Name</th><th scope="col">Prefix</th><th scope="col">Roles</th><th scope="col">Created</th><th scope="col">Expires</th><th scope="col">Last used</th><th scope="col">State</th><th scope="col"><span class="muted">Action</span></th></tr></thead>
+<tbody>{{range .Data.Keys}}<tr><td>{{.Name}}</td><td><code>{{.Prefix}}</code></td><td>{{.Roles}}</td><td>{{.Created}}</td><td>{{.Expires}}</td><td>{{.LastUsed}}</td><td><span class="badge badge-{{.State}}">{{.State}}</span></td>
+<td>{{if not .Revoked}}<form method="post" action="/keys/{{.ID}}/revoke"><button type="submit" class="btn-danger">Revoke</button></form>{{end}}</td></tr>
+{{end}}</tbody></table></div></section>{{else}}<p class="empty">No API key yet. Create one above for an application.</p>{{end}}
+{{end}}

@@ -1,0 +1,78 @@
+# Écluse configuration. Every field is shown; values are the defaults unless noted
+# (the placeholders and the *_env names below are examples, not defaults: see docs/configuration.md).
+# Secrets are never written here: *_env fields name an environment variable.
+
+# Dev mode: auth.oidc.issuer becomes optional. Override: ECLUSE_DEV (bool).
+dev: false
+
+server:
+  addr: ":8080"            # listen address. Override: ECLUSE_ADDR
+  public_url: ""           # external URL (OIDC redirect; required unless dev). Override: ECLUSE_PUBLIC_URL
+  max_rows: 100000         # hard cap on rows returned per query
+
+auth:
+  oidc:
+    issuer: "https://login.microsoftonline.com/<tenant>/v2.0"  # required unless dev
+    client_id: ""
+    audience: ""
+    client_secret_env: "ECLUSE_OIDC_CLIENT_SECRET"   # example name, no default: required unless dev
+  session_secret_env: "ECLUSE_SESSION_SECRET"          # example name, no default: required unless dev (>= 32 bytes)
+  roles:                   # role -> Entra group IDs
+    admin: ["<entra-group-id>"]
+
+engine:                    # the engine serving published endpoints
+  memory_limit: "2GB"      # DuckDB memory limit. Override: ECLUSE_MEMORY_LIMIT
+  threads: 0               # 0 = DuckDB default
+  max_connections: 8
+  query_timeout: 30s
+  temp_dir: "/tmp/ecluse"  # dedicated spill directory (0700); must not contain the store database
+  max_temp_size: "10GB"    # hard cap on the spill directory, shared: one query can use up to 40 % (10 % for ad hoc)
+  extension_dir: "/opt/ecluse/extensions"
+  adhoc:                   # separate engine for ad hoc SQL and the catalog
+    enabled: true          # false: ad hoc SQL is refused and no memory is set aside
+    memory_limit: "512MB"
+    threads: 0             # 0 = half of the cores, at least 1
+    max_connections: 2     # more queries wait 5 s, then get 429 busy
+    query_timeout: 30s
+
+sources:                   # name: ^[a-z][a-z0-9_]*$, unique; type: unity_catalog
+  - name: lake
+    type: unity_catalog
+    endpoint: "http://localhost:8080"
+    catalog: "unity"
+    default_schema: "default"   # accepted but not used: reference tables as <source>.<schema>.<table>
+    token_env: "UC_TOKEN"       # either token_env or oauth, not both
+    # oauth:                    # Databricks service principal, OAuth M2M (https endpoint required unless dev)
+    #   client_id_env: "UC_CLIENT_ID"
+    #   client_secret_env: "UC_CLIENT_SECRET"
+    #   scope: "unity-catalog"        # default all-apis; must be assigned to the secret (unity-catalog:read cannot read tables)
+    allowed_prefixes: ["abfss://container@account.dfs.core.windows.net/"]
+    databricks_only: []         # tables DuckDB must not read: "schema.table" or "schema.*"
+    azure:
+      account_name: ""
+      connection_string_env: ""
+      tenant_id_env: ""
+      client_id_env: ""
+      client_secret_env: ""
+
+# databricks:                # SQL warehouse for the endpoints with "engine: databricks" (row filters and masks applied)
+#   endpoint: "https://adb-1234567890123456.7.azuredatabricks.net"
+#   warehouse_id: "0123456789abcdef"
+#   oauth:                   # a service principal of its own, not the one of the source
+#     client_id_env: "DBX_CLIENT_ID"
+#     client_secret_env: "DBX_CLIENT_SECRET"
+#     scope: "sql:restricted-query"   # read-only, whatever the grants
+#   timeout: 50s             # 5s to 50s, the start of the warehouse included
+#   max_concurrent: 4        # more queries wait 5 s, then get 429 busy
+
+endpoints:
+  dir: "endpoints"         # Override: ECLUSE_ENDPOINTS_DIR
+  default_cache_ttl: 5m
+
+store:
+  path: "ecluse.db"        # Override: ECLUSE_STORE_PATH
+  history_retention: 720h
+
+cache:
+  max_bytes: 268435456     # 256 MiB
+  max_stale: 0s            # how long after its TTL a result may be served while Databricks or the storage is down (0s = never, max 24h)

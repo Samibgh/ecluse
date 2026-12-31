@@ -1,0 +1,30 @@
+# Écluse behind Caddy. ECLUSE_TLS_MODE picks how the certificate is obtained:
+#   public   Let's Encrypt, automatic (the host must be reachable from the Internet on ports 80 and 443)
+#   company  your certificate: certs/tls.crt (full chain) and certs/tls.key (private access)
+#   internal Caddy's own local CA (tests only: browsers do not trust it)
+
+(tls-public) {
+}
+
+(tls-company) {
+	tls /certs/tls.crt /certs/tls.key
+}
+
+(tls-internal) {
+	tls internal
+}
+
+{$ECLUSE_DOMAIN} {
+	import tls-{$ECLUSE_TLS_MODE:public}
+
+	# Unauthenticated operational endpoints: never served outside the VM.
+	@internal path /metrics /metrics/* /healthz /readyz
+	respond @internal 404
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	reverse_proxy ecluse:8080
+}

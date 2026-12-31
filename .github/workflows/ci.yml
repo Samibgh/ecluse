@@ -1,0 +1,59 @@
+name: ci
+
+# Work branches are checked through their pull request; pushing one alone runs nothing.
+on:
+  push:
+    branches: [develop, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: go.mod
+      - uses: golangci/golangci-lint-action@4afd733a84b1f43292c63897423277bb7f4313a9 # v8
+        with:
+          version: v2.15
+      - run: make test
+
+  integration:
+    needs: check
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: go.mod
+      # Linking DuckDB while the lab images build filled the runner's disk ("No space left on device"): remove
+      # preinstalled toolchains this job does not use.
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          df -h /
+      - name: Start the lab
+        working-directory: lab
+        run: docker compose up -d --build --wait --wait-timeout 600
+      - run: go test -tags integration ./integration/... -v
+      - name: Lab logs
+        if: failure()
+        working-directory: lab
+        run: |
+          df -h /
+          docker compose logs
+      - name: Stop the lab
+        if: always()
+        working-directory: lab
+        run: docker compose down -v
